@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Castus PiLife - Travel, Social, Cab, Food, Cargo, Factory</title>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+*{box-sizing:border-box} body{font-family:Arial,sans-serif;margin:0;background:#f4f4f9;color:#222}
+header{background:#6a1b9a;color:#fff;padding:15px;text-align:center;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:22px} header p{margin:5px 0 0;font-size:12px;opacity:.9}
+#userBar{background:#fff;padding:10px 15px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ddd;font-size:13px}
+.tabs{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid #ddd;position:sticky;top:66px;z-index:10}
+.tabs button{flex:1;white-space:nowrap;padding:13px 10px;border:0;background:#fff;font-weight:bold;cursor:pointer;font-size:13px}
+.tabs button.active{color:#6a1b9a;border-bottom:3px solid #6a1b9a}
+.page{display:none;padding:15px;padding-bottom:90px} .page.active{display:block}
+.card{background:#fff;border-radius:14px;padding:15px;margin-bottom:12px;box-shadow:0 1px 5px rgba(0,0,0,.08)}
+input,select,textarea{width:100%;padding:11px;margin:7px 0;border:1px solid #ddd;border-radius:8px}
+.btn{background:#6a1b9a;color:#fff;border:0;padding:12px;width:100%;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:5px}
+.btn-gold{background:#ffbf00;color:#000}
+.small{font-size:12px;color:#666} .price{font-size:18px;font-weight:bold;color:#6a1b9a}
+.badge{background:#e8d5f5;color:#6a1b9a;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:bold}
+.success{background:#e8f5e9;border:1px solid #a5d6a7;padding:10px;border-radius:8px;font-size:13px;display:none}
+footer{padding:15px;text-align:center;font-size:12px;background:#fff} footer a{color:#6a1b9a;margin:0 6px;cursor:pointer}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);padding:15px;overflow:auto;z-index:99}
+.modal div{background:#fff;border-radius:12px;padding:20px;max-width:620px;margin:20px auto}
+</style>
+</head>
+<body>
+<header><h1>Castus PiLife</h1><p>Travel • Social • Cab • Food • Cargo • Factory — Pay with Pi</p></header>
+<div id="userBar"><span id="userText">👤 Not signed in</span><button onclick="loginWithPi()" style="background:#6a1b9a;color:#fff;border:0;padding:8px 14px;border-radius:20px;font-weight:bold;cursor:pointer">Login with Pi</button></div>
+<div class="tabs">
+<button class="active" onclick="show('travel',this)">✈️ Travel</button>
+<button onclick="show('social',this)">👥 Social</button>
+<button onclick="show('cab',this)">🚕 Cab</button>
+<button onclick="show('food',this)">🍔 Food & Meds</button>
+<button onclick="show('cargo',this)">📦 Cargo</button>
+<button onclick="show('factory',this)">🏭 Factory</button>
+<button onclick="show('earn',this)">💰 Earn</button>
+</div>
+<div id="msg" class="success" style="margin:12px"></div>
+<div id="travel" class="page active">
+<div class="card"><h3>✈️ Book Hotel / Flight Ticket</h3>
+<label>From</label><input id="tFrom" placeholder="Lagos (LOS)">
+<label>To</label><input id="tTo" placeholder="Abuja / London / Dubai">
+<label>Date</label><input type="date">
+<label>Service</label><select id="travelOpt" onchange="document.getElementById('travelPrice').innerText=this.value"><option value="50">Hotel - 50 Pi / night</option><option value="120">Flight Ticket - 120 Pi</option><option value="20">Bus Ticket - 20 Pi</option></select>
+<p class="price">Total: <span id="travelPrice">50</span> Pi <span class="small">(Incl. 5% Castus fee - transparent)</span></p>
+<button class="btn" onclick="payPi('Travel Booking', Number(document.getElementById('travelPrice').innerText), 'Travel booking for '+document.getElementById('tTo').value)">Pay with Pi</button>
+<p class="small">Real flight prices via Duffel / Amadeus API after Hackathon. Demo prices for Hackathon judging.</p></div>
+</div>
+<div id="social" class="page">
+<div class="card"><h3>Create Post</h3><textarea id="postText" placeholder="Share trip, idea, product..."></textarea><button class="btn" onclick="createPost()">Post</button><div id="postList"></div></div>
+<div class="card"><b>@zeedon2000 • Port Harcourt</b> <span class="badge">Verified</span><p>Just landed in Abuja with Castus PiLife! ✈️</p><p>❤️ <span id="likeCount">124</span> • 💬 18 <button onclick="like()">❤️ Like</button></p><button class="btn btn-gold" onclick="payPi('Tip to Creator',1,'Tip to @zeedon2000')">Tip Creator 1 Pi</button><p class="small">Creator gets 0.9 Pi, Castus gets 0.1 Pi (10% fee)</p></div>
+<div class="card"><h3>Meet People 18+</h3><p>Friends, dates, travel buddies near you. Report / Block for safety.</p><button class="btn" onclick="alert('Matching: 3 people near Port Harcourt found. Safety: Meet in public, never share passphrase.')">Find People Near Me</button></div>
+</div>
+<div id="cab" class="page">
+<div class="card"><h3>🚕 Book a Ride</h3><label>Pickup</label><input placeholder="GRA, Port Harcourt"><label>Destination</label><input placeholder="Airport"><label>Car</label><select id="cabOpt" onchange="document.getElementById('cabPrice').innerText=this.value"><option value="8">Mini - 8 Pi</option><option value="12">Comfort - 12 Pi</option><option value="18">XL - 18 Pi</option></select><p class="price">Fare: <span id="cabPrice">8</span> Pi <span class="small">(Incl. 5% fee)</span></p><button class="btn" onclick="payPi('Cab Ride', Number(document.getElementById('cabPrice').innerText),'Cab ride booking')">Request Cab - Pay with Pi</button></div>
+</div>
+<div id="food" class="page">
+<div class="card"><h3>🍔 Food & Medicine Delivery</h3><label>What do you need?</label><select id="foodOpt" onchange="document.getElementById('foodPrice').innerText=this.value"><option value="6">Jollof Rice + Chicken - 6 Pi</option><option value="4">Mama Put Special - 4 Pi</option><option value="3">Paracetamol + Vitamin C - 3 Pi</option><option value="8">Malaria Drugs - 8 Pi</option></select><label>Your Address</label><input placeholder="Your address for delivery"><p class="price">Total: <span id="foodPrice">6</span> Pi + 1.5 Pi delivery <span class="small">(Incl. 5% fee)</span></p><button class="btn" onclick="payPi('Food / Medicine Order', Number(document.getElementById('foodPrice').innerText)+1.5,'Food/Medicine delivery')">Order Now - Pay with Pi</button></div>
+</div>
+<div id="cargo" class="page">
+<div class="card"><h3>📦 Ship Goods By Airline Cargo</h3>
+<label>What are you shipping?</label><input placeholder="e.g. 10kg Clothes, Phone Accessories">
+<label>Weight (kg)</label><input type="number" id="kg" value="10" oninput="document.getElementById('cargoPrice').innerText=Math.round((this.value||1)*2.5*1.05)">
+<label>From</label><input placeholder="Lagos, Nigeria"><label>To</label><input placeholder="London / Dubai / USA">
+<label>Airline Cargo</label><select><option>Ethiopian Cargo - Fast</option><option>Qatar Cargo - Fast</option><option>Air Peace Cargo - Local</option></select>
+<p class="price">Shipping: <span id="cargoPrice">26</span> Pi <span class="small">(2.5 Pi per kg + 5% Castus fee) • Tracking included</span></p>
+<button class="btn" onclick="payPi('Cargo Shipment', Number(document.getElementById('cargoPrice').innerText),'Airline cargo shipment')">Book Cargo - Pay with Pi</button>
+<p class="small">Tracking No: <b id="trackNo">CPL-A10234</b> • Track in Pi Browser.</p></div>
+<div class="card"><h3>Track Package</h3><input placeholder="Enter Tracking No e.g. CPL-A10234"><button class="btn" onclick="alert('Package: In Transit - Lagos Airport → London. ETA 2 days.')">Track</button></div>
+</div>
+<div id="factory" class="page">
+<div class="card"><h3>🏭 Give Manufacturers Your Idea</h3><p class="small">Post idea. Factories bid. You pay Pi (Escrow - safe). Factory makes it, we ship by Cargo.</p>
+<label>Your Product Idea</label><textarea id="idea" placeholder="e.g. I want solar phone charger, 20000mAh, black, with my name CASTUS"></textarea>
+<label>Quantity</label><input type="number" placeholder="e.g. 100 pieces"><label>Budget per piece (Pi)</label><input type="number" placeholder="e.g. 15 Pi">
+<button class="btn" onclick="postIdea()">Post Idea to Manufacturers</button><p class="small">Pi held by Castus Escrow until you confirm delivery. No scam.</p></div>
+<div class="card"><b>🏭 Shenzhen Tech Factory • China</b> <span class="badge">Verified Manufacturer</span><p>We can make Solar Charger 20000mAh for <b>14 Pi/piece</b>, 100 pieces, 14 days.</p><button class="btn btn-gold" onclick="payPi('Factory Order - Escrow',1400,'Factory order escrow - Solar Charger 100 pcs')">Accept Bid - Pay with Pi (Escrow)</button></div>
+<div class="card"><b>🏭 Lagos Made Factory • Nigeria</b> <span class="badge">Verified Manufacturer</span><p>We can make Custom T-Shirts + Hoodies for <b>5 Pi/piece</b>, 50 pieces, 7 days.</p><button class="btn btn-gold" onclick="payPi('Factory Order - Escrow',250,'Factory order escrow - T-Shirts 50 pcs')">Accept Bid - Pay with Pi (Escrow)</button></div>
+</div>
+<div id="earn" class="page">
+<div class="card"><h3>💰 How Castus Earns (Transparent)</h3>
+<p>✅ Travel / Cab / Food / Cargo: <b>5% commission</b></p><p>✅ Factory Orders: <b>5% escrow fee</b> + shipping</p><p>✅ Social Tips: <b>10% of every tip</b></p><p>✅ Premium: <b>5 Pi / month</b> for Verified + Boost</p>
+<button class="btn btn-gold" onclick="payPi('Premium Membership',5,'Premium 5 Pi/month')">Go Premium - 5 Pi / month</button></div>
+</div>
+<footer>
+<a onclick="openModal('privacy')">Privacy Policy</a> | <a onclick="openModal('terms')">Terms of Service</a> | <a onclick="openModal('safety')">Safety 18+</a>
+<p>© 2026 Castus PiLife • Made by Agukwe Chinedu Castus • castus.pilife@gmail.com</p>
+</footer>
+<div id="privacy" class="modal"><div><h2>Privacy Policy - Castus PiLife</h2><p>Last Updated: 20 Dec 2026</p><p><b>1. Data We Collect:</b> Name, username, photo, location (only for travel/cab/cargo), posts, product ideas, Pi wallet address. We do NOT collect Pi passphrase/password.</p><p><b>2. Use:</b> Show profile, match rides/hotels/factories/airlines, process Pi payments, prevent fraud.</p><p><b>3. Sharing:</b> Pickup only with driver, booking only with hotel/airline, idea only with verified manufacturers. We never sell data.</p><p><b>4. Rights:</b> Delete account/posts anytime. Contact: castus.pilife@gmail.com</p><p><b>5. Children:</b> Dating 18+ only.</p><button class="btn" onclick="closeModal('privacy')">Close</button></div></div>
+<div id="terms" class="modal"><div><h2>Terms of Service - Castus PiLife</h2><p><b>1.</b> By using Castus PiLife, you agree to these Terms. <b>2. Eligibility:</b> 18+ for dating/booking/factory.</p><p><b>3. Payments:</b> All payments in Pi. Travel/Cab/Food/Cargo/Factory include 5% Castus fee. Tips include 10% fee. Factory payments held in Escrow until delivery confirmed.</p><p><b>4. Conduct:</b> No harassment, fake profiles, fraud, illegal content. We can suspend.</p><p><b>5. Shipping/Factory:</b> Airlines/factories responsible for delivery/quality. Castus is platform + escrow. Cancellation follows airline/factory policy shown before payment.</p><button class="btn" onclick="closeModal('terms')">Close</button></div></div>
+<div id="safety" class="modal"><div><h2>Safety & Dating Policy</h2><p>Dating 18+ only. Never share passphrase. Report/Block abusive users. Meet in public. Factory: Never pay outside Castus Escrow.</p><button class="btn" onclick="closeModal('safety')">Close</button></div></div>
+<script>
+const Pi = window.Pi;
+if(Pi){ Pi.init({version:"2.0", sandbox:true}); }
+let currentUser=null;
+async function loginWithPi(){
+  try{
+    if(!Pi) return alert('Open this app inside Pi Browser to login with Pi.');
+    const scopes=['username','payments'];
+    const auth = await Pi.authenticate(scopes, onIncompletePaymentFound);
+    currentUser = auth.user;
+    document.getElementById('userText').innerText='👤 @'+auth.user.username+' • Connected with Pi';
+    showMsg('Welcome @'+auth.user.username+'! You are logged in with Pi.');
+  }catch(e){ alert('Login failed. Open in Pi Browser and try again.'); }
+}
+function onIncompletePaymentFound(payment){ console.log('Incomplete payment',payment); }
+async function payPi(title, amount, memo){
+  try{
+    if(!Pi) return alert(title+'\nAmount: '+amount+' Pi\n\nDemo mode: Open in Pi Browser to pay with real Pi SDK.');
+    if(!currentUser) await loginWithPi();
+    const payment = await Pi.createPayment({amount: amount, memo: memo || title, metadata:{type:title}}, {
+      onReadyForServerApproval: (paymentId)=>{ console.log('Ready for approval',paymentId); },
+      onReadyForServerCompletion: (paymentId, txid)=>{ console.log('Ready for completion',paymentId,txid); },
+      onCancel: (paymentId)=>{ alert('Payment cancelled'); },
+      onError: (error, payment)=>{ alert('Payment error. Try again.'); },
+    });
+    showMsg('✅ Payment successful: '+title+' - '+amount+' Pi. Castus fee included. Thank you!');
+  }catch(e){ alert(title+'\nAmount: '+amount+' Pi\n\nDemo: In Pi Browser this will open real Pi payment.'); }
+}
+function show(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');window.scrollTo(0,0)}
+function openModal(id){document.getElementById(id).style.display='block'}
+function closeModal(id){document.getElementById(id).style.display='none'}
+function showMsg(t){let m=document.getElementById('msg');m.innerText=t;m.style.display='block';setTimeout(()=>m.style.display='none',5000)}
+function like(){let el=document.getElementById('likeCount');el.innerText=Number(el.innerText)+1;showMsg('You liked this post. Creator can earn Pi from tips.')}
+function createPost(){let v=document.getElementById('postText').value;if(!v) return alert('Type something first');let d=document.createElement('div');d.className='card';d.innerHTML='<b>You</b><p>'+v+'</p><p>❤️ 0 • 💬 0</p>';document.getElementById('postList').prepend(d);document.getElementById('postText').value='';showMsg('Post published! You earn Pi when people tip you.')}
+function postIdea(){let v=document.getElementById('idea').value;if(!v) return alert('Type your product idea first');showMsg('Idea posted to manufacturers! Factories will bid in Pi.');alert('Idea posted!\n\nFactories will bid in Pi. You will get notification.')}
+document.getElementById('trackNo').innerText='CPL-A'+Math.floor(10000+Math.random()*89999);
+</script>
+</body>
+</html>
